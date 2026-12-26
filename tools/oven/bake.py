@@ -35,6 +35,42 @@ def frame(w, h, build, page, samples, shadow=True):
         for o in bpy.context.scene.objects:
             if o.type in ('MESH', 'CURVE') and o.name != 'paper': o.visible_shadow = False
     return picture()
+def solid(W, H, build):
+    """Where the thing is truly solid. Shiny rims mirror the paper, and without this they pass for see-through and get a ghostly outline"""
+    reset(W, H, 48, SCALE); build(); sc = bpy.context.scene; sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False
+    for o in list(sc.objects):
+        if o.type == 'LIGHT': bpy.data.objects.remove(o)
+    t = sc.world.node_tree; t.links.clear(); b = t.nodes['Background']; b.inputs[1].default_value = 0; t.links.new(b.outputs[0], t.nodes['World Output'].inputs[0])
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        t = m.node_tree; clear = m.name.startswith('plastic'); t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); s = t.nodes.new('ShaderNodeBsdfTransparent' if clear else 'ShaderNodeEmission')
+        s.inputs[0].default_value = (1, 1, 1, 1); t.links.new(s.outputs[0], o.inputs['Surface'])
+    return np.clip(lin(picture()).mean(2), 0, 1)
+def gloss(walls, W, H, sheen=False):
+    """The window's reflection on a fat round wall: one thin bright line where it faces the light, and a fainter one inside, opposite"""
+    from PIL import ImageDraw
+    from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as blur
+    q = SCALE * 2; w, h = int(W * q), int(H * q); out = np.zeros((h, w))
+    for p, k in walls:
+        im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); at = lambda r: [((x + W / 2) * q, (H / 2 - y) * q) for x, y in r.coords]
+        d.polygon(at(p.exterior), fill=1)
+        for r in p.interiors: d.polygon(at(r), fill=0)
+        far = edt(np.asarray(im)) / q; gy, gx = np.gradient(blur(far, 1.2 * q)); n = np.maximum(np.hypot(gx, gy), 1e-6); face = (gx * .55 + gy * .835) / n # 1 where the wall's outside looks up and left
+        line = lambda c, wide: np.exp(-((far - c * k) / wide) ** 2)
+        out = np.maximum(out, np.clip(face, 0, 1) ** 1.5 * line(10.5, .7 + 1.7 * k) * .95 + np.clip(-face, 0, 1) ** 2 * line(21, .5 + 1.2 * k) * .5)
+        if sheen: # a window across the flat of it, in two slanting bars
+            y, x = np.mgrid[0:h, 0:w] / q; t = (x + y * .62) / 100; bar = lambda a, b: 1 / (1 + np.exp(-(t - a) * 60)) / (1 + np.exp((t - b) * 60))
+            out = np.maximum(out, np.clip((far - 30 * k) / 1.5, 0, 1) * sum(bar(a + o, b + o) for a, b in ((0, .8), (.98, 1.16)) for o in (2.6, 5.2)) * .13)
+    return np.asarray(Image.fromarray((out * 255).astype('uint8')).resize((int(W * SCALE), int(H * SCALE)), Image.LANCZOS)) / 255.
+def firm(name, W, H, build, sheen=False):
+    """Fills in the see-through rims of solid things, in a picture that is already baked"""
+    from scipy.ndimage import gaussian_filter as blur
+    f = OUT / f'{name}.webp'; p = np.asarray(Image.open(f).convert('RGBA')).astype(float) / 255; rgb, a = p[..., :3], p[..., 3]; shop.WALLS.clear(); m = solid(W, H, build); g = gloss(shop.WALLS, W, H, sheen) if shop.WALLS and '--firm' not in sys.argv else None
+    if '--gloss' in sys.argv and g is None: return
+    near = np.dstack([blur(rgb[..., c] * a, 2 * SCALE) for c in range(3)]) / np.maximum(blur(a, 2 * SCALE), 1e-3)[..., None]
+    rgb = np.where((a > .12)[..., None], rgb, near); a = np.maximum(a, m)
+    if g is not None: g = g * (1 - m); up = a + g - a * g; rgb = (rgb * (a * (1 - g))[..., None] + g[..., None]) / np.maximum(up, 1e-4)[..., None]; a = up
+    Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255 + .5).astype('uint8'), 'RGBA').save(f, quality=92, method=6, alpha_quality=95)
 _blank = {}
 def tidy(ink, a, margin, name, q, scale=SCALE, seal=False):
     if seal: # the bright seams in a wall let too much through, and show as cracks when there is a word behind
@@ -45,13 +81,16 @@ def tidy(ink, a, margin, name, q, scale=SCALE, seal=False):
     a = a * k; ink = ink * k[..., None]; rgb = np.where(a[..., None] > 0, ink / np.maximum(a, 1e-4)[..., None], 0)
     Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255 + .5).astype('uint8'), 'RGBA').save(OUT / f'{name}.webp', quality=q, method=6, alpha_quality=90)
 
-def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=False, gain_glow=1.0, seal=False, dim=None, **info):
+def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=False, gain_glow=1.0, seal=False, dim=None, sheen=False, **info):
     """w, h: the thing itself, in units of the page; margin: room round it for its shadow and its light
     dim: (outline, colour, how dark), for a dark wall. The plastic is baked as usual, and its shadow from a second, darker bake"""
     name = f'{toy}-{layer}'
     if only and not any(name.startswith(o) for o in only): return
-    if not only and layer in TOYS.get(toy, {}) and all((OUT / f'{name}{e}.webp').exists() for e in ([] if only_glow else ['']) + (['-glow'] if glow or only_glow else [])): return
+    if '--firm' not in sys.argv and '--gloss' not in sys.argv and not only and layer in TOYS.get(toy, {}) and all((OUT / f'{name}{e}.webp').exists() for e in ([] if only_glow else ['']) + (['-glow'] if glow or only_glow else [])): return
     t = time.time(); W, H = w + margin * 2, h + margin * 2
+    if '--firm' in sys.argv or '--gloss' in sys.argv: # only the last step, on pictures that are already there
+        if not only_glow: firm(name, W, H, build, sheen); print(f'{name}: {time.time() - t:.0f} s', flush=True)
+        return
     if not only_glow:
         if (W, H) not in _blank: _blank[W, H] = lin(frame(W, H, None, (.955, .95, .955), 12)).mean(2, keepdims=True)
         g = WHITE / _blank[W, H]
@@ -66,7 +105,7 @@ def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=
             for q in getattr(dim[0], 'geoms', [dim[0]]):
                 d.polygon([((x + W / 2) * SCALE, (H / 2 - y) * SCALE) for x, y in q.exterior.coords], fill=255)
             m = np.asarray(m.filter(ImageFilter.GaussianBlur(.6 * SCALE))) / 255.; a = a * m + a2 * (1 - m); ink = ink * m[..., None] + ink2 * (1 - m[..., None])
-        tidy(ink, a, margin, name, 88, seal=seal)
+        tidy(ink, a, margin, name, 88, seal=seal); firm(name, W, H, build, sheen)
     if glow or only_glow:
         shop.LIT[0] = True; shop.PAPER[0] = (.16, .16, .165); s2 = min(SCALE, 1.5); reset(W, H, SAMPLES + 16, s2); ground(); build(); shop.LIT[0] = False; sc = bpy.context.scene
         for o in list(sc.objects):

@@ -35,7 +35,7 @@ class Spring {
 /** How bright the threads in the glass are. Off by day, on at night, and they flare when you press. */
 class Lamp {
   flare = 0;
-  constructor(private night = 0.44, private fade = 1.5) {}
+  constructor(private night = 0.34, private fade = 1.5) {}
   step(dt: number) { this.flare *= exp(-dt * this.fade * 2); if (this.flare < 0.004) this.flare = 0; return this.flare > 0; }
   level(w: World) { return this.night * w.dark + this.flare * (0.22 + 0.4 * w.dark); }
 }

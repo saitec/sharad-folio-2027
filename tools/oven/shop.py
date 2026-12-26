@@ -7,6 +7,7 @@ from shapely.geometry import Polygon, Point, box
 from shapely.ops import unary_union
 
 U = 0.01
+WALLS = []  # every clear wall built since this was last emptied: (shape, k). bake.py draws the gloss on them
 DIM = {}  # on a dark wall the shadow has to be darker still, or it lights the wall up
 SHADE = {}  # how much of the other colours gets through into the shadow; less is a deeper shadow
 AMBIENT = 0.15

@@ -5,17 +5,18 @@ from shapely.ops import unary_union
 from svgpathtools import parse_path, Line
 HERE = pathlib.Path(__file__).parent
 
+from shapely.geometry import LinearRing
 def rings(d):
     out = []
     for sub in parse_path(d).continuous_subpaths():
         pts = [s.point(i / n) for s in sub for n in [1 if isinstance(s, Line) else 28] for i in range(n)]
         p = [(z.real, -z.imag) for z in pts]
-        if len(p) > 3: out.append(Polygon(p).buffer(0))
+        if len(p) > 3: out.append((Polygon(p).buffer(0), LinearRing(p).is_ccw))
     return out
 def solid_of(d):
-    q = Polygon()
-    for r in rings(d): q = q.symmetric_difference(r)
-    return q.buffer(0)
+    """Rings that turn one way are ink, the other way are holes. Ink may overlap: a 4 is drawn as two pieces"""
+    R = rings(d); ink = max(R, key=lambda r: r[0].area)[1]
+    return unary_union([r for r, t in R if t == ink]).difference(unary_union([r for r, t in R if t != ink]))
 def paths(file): return re.findall(r'<path[^>]*?\sd="([^"]+)"', (HERE / 'logos' / file).read_text())
 def fitter(shape, w=None, h=None):
     x0, y0, x1, y1 = shape.bounds; k = w / (x1 - x0) if w else h / (y1 - y0); m = [k, 0, 0, k, -k * (x0 + x1) / 2, -k * (y0 + y1) / 2]
@@ -35,4 +36,4 @@ def words(text, h, weight=600):
     from fontTools.pens.svgPathPen import SVGPathPen
     f = instantiateVariableFont(TTFont(HERE / 'inter-tight.woff2'), {'wght': weight}); G = f.getGlyphSet(); m = f.getBestCmap(); x = 0; out = []
     for ch in text: p = SVGPathPen(G); G[m[ord(ch)]].draw(p); q = solid_of(p.getCommands()); out.append(aff.translate(aff.scale(q, 1, -1, origin=(0, 0)), x)); x += G[m[ord(ch)]].width
-    q = unary_union(out); return fitter(q, h=h)(q)
+    q = unary_union(out).buffer(4, 8).buffer(-4, 8); return fitter(q, h=h)(q)

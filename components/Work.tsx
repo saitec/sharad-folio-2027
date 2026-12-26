@@ -39,6 +39,7 @@ function Tower({ w }: { w: Job }) {
       <h2 className="name" data-name={w.name}>{w.name}</h2>
       <Machine name="tower" sound={busy ? "catch" : "load"} label="Test your reactions" onSay={say} />
       <p className="score" data-num={num}><output aria-live="polite">{n}{num && <small>{reaction.unit}</small>}</output><span>{note}</span></p>
+      <p className="how try">{w.how}</p>
       <Words w={w} />
     </section>
   );

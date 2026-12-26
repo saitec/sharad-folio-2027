@@ -11,14 +11,14 @@ from draw import *
 
 shop.COL.update(glass=(.29, .35, .45), hot=(1.0, .17, .004),
     sky=(.02, .38, 1.), ultra=(.012, .075, .86), emerald=(.004, .56, .25), iris=(.15, .07, .80), aqua=(.004, .60, .56), jade=(.006, .40, .17), navy=(.03, .05, .46), deep=(.002, .10, .055), royal=(.003, .09, .50), amber=(1., .42, .012))
-shop.SHADE.update(royal=.12, sky=.6, emerald=.6, aqua=.55, jade=.66)
+shop.SHADE.update(royal=.12, sky=.6, emerald=.95, aqua=.55, jade=.66)
 def tint(c, k=.45): m = max(shop.COL[c]); return tuple(k + (1 - k) * v / m for v in shop.COL[c])
 HOT = (1, .10, .008); COOL = (.80, .90, 1)
 pts = lambda a, d=1: [[round(float(v), d) for v in p] for p in a]
 def shell(p, k, col='glass', depth=.7, top=66, floor=4, at=(0, 0), z=0, step=.4, edge=4):
     """A clear box in any shape: a fat round wall and a thin floor. In the dark a thread of light runs round inside the wall"""
     for q in parts(p):
-        puff(q, tray(k, floor, top), plastic(col, depth), at, z, step)
+        shop.WALLS.append((aff.translate(q, *at), k)); puff(q, tray(k, floor, top), plastic(col, depth), at, z, step)
         if LIT[0] and edge:
             for g in parts(q.buffer(-14 * k, 12)):
                 for c in (g.exterior, *g.interiors):
@@ -92,13 +92,15 @@ def tow():
         y = fall(ms); b = ms % 100 == 0
         loft('mark', rrect(18 if b else 12, 3.4, 1.6, 6), [(0, 0), (0, 3), (.6, 3.6)], lamp(3, COOL, (.95, .95, .96)), (-(56 if b else 53), y), 6)
         if b:
-            for c in parts(words(str(ms), 17, 700)): cutout(c, 4, lamp(3, COOL, (.97, .97, .98)), (-86, y), 6, .5)
+            for c in parts(words(str(ms), 17, 700)): puff(c, [(0, 0), (0, 3.4)] + arc(0, 3.4, .6, 4, 'v', 3), lamp(3, COOL, (.97, .97, .98)), (-86, y), 6, .22)
     for k in range(25):
         y = 232 - k * 23.6; w = 132 if y > 100 else 156 if y > -120 else 180
         for x in (62, 83, 104, 125, 146):
             if x < w - 20 and min(abs(y - 105), abs(y + 120)) > 9: loft('window', rrect(12, 13, 2.4, 6), [(0, 0), (0, 4)] + arc(0, 4, 1.2, 5.2, 'v', 3), lamp(1.8, COOL, (.88, .97, .92)) if math.sin(k * 12.9 + x * 7.3) * 437.5 % 1 < .46 else mat('off', Base_Color=shop.COL['deep'], Roughness=1., Specular_IOR_Level=0.), (x, y), 4)
+    for o in bpy.context.scene.objects: # the walls don't mirror the lit parts, which came out as stray dashes
+        if o.name.startswith(('window', 'mark', 'puff')) and not o.data.materials[0].name.startswith('plastic'): o.visible_glossy = o.visible_transmission = False
     rod(0, 330, 0, 366, 20, 4, steel()); loft('foot', rrect(384, 26, 12.9, 14), [(0, 0), (0, 34)] + arc(0, 34, 6, 42, 'v'), steel(), (0, -378), 2)
-bake('tower', 'body', 384, 790, tow, 84, glow=True, dim=(unary_union([tower, shaft]), 'emerald', .06))
+bake('tower', 'body', 384, 790, tow, 84, glow=True, sheen=True, dim=(unary_union([tower, shaft]), 'emerald', .06))
 def jaws():
     for s in (-1, 1): plug(s * 34, 0, 0, 30, 11, 24, steel()); plug(s * 20, 0, 0, 8, 14, 24, black())
 bake('tower', 'catch', 100, 30, jaws, 26)
@@ -138,7 +140,7 @@ def abacus():
     for x in COLS: rod(x, -186, x, 186, 18, 3.4, steel())
     loft('beam', rrect(612, 14, 6.9, 12), [(0, 0), (0, 26)] + arc(0, 26, 3, 31, 'v'), steel(), (0, 72), 2)
     for x in (-106, 106):
-        for y in (-10, -60): ball(5, steel(), (x, y), 8)
+        for y in (-10, -60): ball(9, steel(), (x, y), 10)
 bake('abacus', 'body', 690, 440, abacus, 84, glow=True, seal=True)
 def bead(m, col=None, p=6):
     def build():

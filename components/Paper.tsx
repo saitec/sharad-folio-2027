@@ -7,7 +7,7 @@ import { next, step, system, type Pick } from "@/lib/rank";
 import { Stop } from "./Ball";
 
 /** Each marble, and the colour it paints the room when it wins. */
-const MARBLES = [["lemon", "#FFE45C"], ["cobalt", "#6E8BFF"], ["pink", "#FF9ACB"], ["lime", "#C3EE5A"], ["violet", "#B79BFF"], ["teal", "#5FD6CF"], ["sky", "#8AD0FF"], ["jade", "#6BE0A0"]] as const;
+const MARBLES = [["lemon", "#FFEE9B"], ["cobalt", "#6E8BFF"], ["pink", "#FF9ACB"], ["lime", "#D9F59B"], ["violet", "#B79BFF"], ["teal", "#5FD6CF"], ["sky", "#8AD0FF"], ["jade", "#6BE0A0"]] as const;
 const N = MARBLES.length, NEED = N - 1, FEW = 40;
 const { cups, post } = toys.scales.info, B = sheet.scales.beam, P = sheet.scales.post, R = sheet.rail.body, W = 780;
 const pc = (n: number, of = W) => `${(n / of) * 100}%`;
