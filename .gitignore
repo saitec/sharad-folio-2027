@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+shots
+*.tsbuildinfo
+next-env.d.ts
+__pycache__
+.DS_Store
+.env*
+tools/oven/out/

@@ -1,0 +1,54 @@
+# Every push to main: build, check, put it live, then prove that what is live is what was built.
+name: Check and put live
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-${{ github.ref }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs: { url: "${{ steps.where.outputs.url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      # Without its own domain the site is served from /repo-name. With public/CNAME it is served from the top.
+      - name: Work out the address
+        id: where
+        run: |
+          if [ -f public/CNAME ]; then url="https://$(tr -d '[:space:]' < public/CNAME)"
+          else
+            url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+            echo "NEXT_PUBLIC_BASE=/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+          fi
+          echo "NEXT_PUBLIC_URL=$url" >> "$GITHUB_ENV"; echo "url=$url" >> "$GITHUB_OUTPUT"
+      - run: npm run build
+      - run: npm run check
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with: { name: site, path: out, include-hidden-files: true }
+  live:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: out }
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash tools/deploy.sh
+      - run: node tools/verify-live.mjs out "${{ needs.check.outputs.url }}/" 10
