@@ -91,8 +91,9 @@ function run(name: MachineName, canvas: HTMLCanvasElement, root: HTMLElement, sh
 
   const fit = new ResizeObserver(() => { const q = Math.min(2 * BW, Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2))); if (q > 2 && q !== canvas.width) { canvas.width = q; canvas.height = Math.round((q * BH) / BW); paint(); } });
   fit.observe(canvas);
-  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); near.disconnect(); } }, { rootMargin: "1200px" }); near.observe(root);
-  const view = new IntersectionObserver(([e]) => {
+  // A quick jump down the page can report twice at once. Only the last report is true.
+  const near = new IntersectionObserver((all) => { const e = all[all.length - 1]; if (e.isIntersecting) { load(); near.disconnect(); } }, { rootMargin: "1200px" }); near.observe(root);
+  const view = new IntersectionObserver((all) => { const e = all[all.length - 1];
     seen = e.isIntersecting; wake();
     if (e.intersectionRatio > 0.6 && !shown && !w.calm && rig.shows) { shown = true; later(() => { if (!w.held && !w.over) act.tap(); }, 900); } // it shows what it does, once
   }, { threshold: [0, 0.65] }); view.observe(root);
