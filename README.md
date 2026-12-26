@@ -2,6 +2,8 @@
 
 A personal site for Sharad Mirani, co-founder of AiStudio.
 
+**Hosted version: [saitec.github.io/sharad-folio](https://saitec.github.io/sharad-folio/)**
+
 Hundreds of balls, and one of them is orange. It starts in Sharad's name, and as you scroll it goes down the page with you, from one see-through machine to the next. The white ones are noise. The orange one is the thing worth finding. That was the job on trading desks, and it's the job now.
 
 ![The top of the page: six glass letters that spell Sharad, full of white balls and one orange one](docs/top-light.jpg)
@@ -51,7 +53,7 @@ The repo carries its own publishing steps. Push to `main` on GitHub, and it buil
 
 ## Things to know
 
-- The facts come from aistudio.ae, from the paper, and from Sharad's alphaXiv profile, which marks its job dates as unverified. Sharad should read them before this goes anywhere.
+- The facts come from aistudio.ae, from the paper, and from Sharad's alphaXiv profile, which marks its job dates as unverified. If one is wrong, change it in `content/site.ts`.
 - The site is written about Sharad, not as Sharad. Nothing on it is a quote.
 - The portrait comes from aistudio.ae.
 - What other people made, and their licences, is in [THIRD-PARTY.md](THIRD-PARTY.md).
