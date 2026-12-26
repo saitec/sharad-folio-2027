@@ -33,18 +33,27 @@ export class Tub {
   step(dt: number, g: number, push?: (b: Bit, q: number) => void, loss = 0.35, N = 4) {
     const { bits, r } = this, q = dt / N, D = r * 2; let life = 0;
     for (let z = 0; z < N; z++) {
-      for (const b of bits) { b.vy -= g * q; push?.(b, q); const k = 1 - loss * q; b.vx *= k; b.vy *= k; const s = Math.hypot(b.vx, b.vy); if (s > 1900) { b.vx *= 1900 / s; b.vy *= 1900 / s; } b.x += b.vx * q; b.y += b.vy * q; }
-      for (let i = 0; i < bits.length; i++) for (let j = i + 1; j < bits.length; j++) {
-        const a = bits[i], b = bits[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > D || dx < -D || dy > D || dy < -D) continue;
-        const d = Math.hypot(dx, dy) || 0.01; if (d >= D) continue;
-        const nx = dx / d, ny = dy / d, o = (D - d) * 0.5 * 0.9; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
-        const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v > 0) { const c = v * (v > 60 ? 0.66 : 0.5); a.vx -= c * nx; a.vy -= c * ny; b.vx += c * nx; b.vy += c * ny; }
+      for (const b of bits) { b.vy -= g * q; push?.(b, q); const k = 1 - loss * q; b.vx *= k; b.vy *= k; const s = Math.hypot(b.vx, b.vy); if (s > 1900) { b.vx *= 1900 / s; b.vy *= 1900 / s; } }
+      bits.sort((a, b) => a.y - b.y); // lowest first
+      for (let i = 0; i < bits.length; i++) for (let j = i + 1; j < bits.length; j++) { // knocks
+        const a = bits[i], b = bits[j], dx = b.x - a.x, dy = b.y - a.y; if (dy > D + 1) break; if (dx > D + 1 || dx < -D - 1) continue;
+        const d = Math.hypot(dx, dy) || 0.01; if (d >= D + 1) continue;
+        const nx = dx / d, ny = dy / d, v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v > 60) { const c = v * 0.66; a.vx -= c * nx; a.vy -= c * ny; b.vx += c * nx; b.vy += c * ny; }
       }
-      for (let e = 0; e < 2; e++) for (let i = 0; i < bits.length; i++) for (let j = i + 1; j < bits.length; j++) { // the bottom of the heap carries the rest, so push them apart again
-        const a = bits[i], b = bits[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > D || dx < -D || dy > D || dy < -D) continue;
-        const d = Math.hypot(dx, dy) || 0.01, o = (D - d) * 0.48; if (o <= 0) continue; a.x -= (dx / d) * o; a.y -= (dy / d) * o; b.x += (dx / d) * o; b.y += (dy / d) * o;
+      for (const b of bits) { const [d, nx, ny] = this.wall(b.x, b.y), v = b.vx * nx + b.vy * ny; if (d < r + 1 && v < -70) { b.vx -= 1.32 * v * nx; b.vy -= 1.32 * v * ny; } }
+      const was = bits.map((b) => [b.x, b.y, Math.hypot(b.vx, b.vy)]);
+      for (const b of bits) { b.x += b.vx * q; b.y += b.vy * q; }
+      // Lay them down from the bottom up: each moves off those already lying there, so the bottom never gets squashed
+      for (let e = 0; e < 5; e++) for (let i = 0; i < bits.length; i++) {
+        const b = bits[i];
+        for (let j = 0; j < bits.length; j++) {
+          if (j === i) continue; const a = bits[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > D || dx < -D || dy > D || dy < -D) continue;
+          const d = Math.hypot(dx, dy) || 0.01, o = D - d; if (o <= 0) continue; const up = j < i ? 0.8 : 0.3; b.x += (dx / d) * o * up; b.y += (dy / d) * o * up; a.x -= (dx / d) * o * (1 - up); a.y -= (dy / d) * o * (1 - up);
+        }
+        const [d, nx, ny] = this.wall(b.x, b.y); if (d < r) { b.x += nx * (r - d); b.y += ny * (r - d); }
       }
-      for (const b of bits) { const [d, nx, ny] = this.wall(b.x, b.y); if (d < r) { b.x += nx * (r - d); b.y += ny * (r - d); const v = b.vx * nx + b.vy * ny; if (v < 0) { const e = v < -70 ? 1.32 : 1; b.vx -= e * v * nx; b.vy -= e * v * ny; } } }
+      // How fast it is going is how far it really got, and being pushed apart never makes it faster
+      bits.forEach((b, i) => { const [x, y, s0] = was[i]; b.vx = (b.x - x) / q; b.vy = (b.y - y) / q; const s = Math.hypot(b.vx, b.vy); if (s > s0) { const k = s0 / s; b.vx *= k; b.vy *= k; } });
     }
     for (const b of bits) { life = Math.max(life, Math.abs(b.vx) + Math.abs(b.vy)); b.born = Math.min(1, b.born + dt * 5); }
     return life;

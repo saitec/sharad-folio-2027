@@ -41,7 +41,8 @@ if (typeof window !== "undefined") {
   addEventListener("pointerdown", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
 }
 const pics: Record<string, Promise<HTMLImageElement>> = {}, got: Record<string, HTMLImageElement> = {};
-const picture = (f: string) => (pics[f] ??= (async () => { const i = new Image(); i.src = asset(`/toys/${f}.webp`); await i.decode(); return (got[f] = i); })());
+// A busy browser may refuse to decode early. It can still draw the picture, so that is no reason to stop.
+const picture = (f: string) => (pics[f] ??= (async () => { const i = new Image(); await new Promise((yes, no) => { i.onload = yes; i.onerror = no; i.src = asset(`/toys/${f}.webp`); }); await i.decode().catch(() => {}); return (got[f] = i); })());
 
 function run(name: MachineName, canvas: HTMLCanvasElement, root: HTMLElement, shy: boolean, say: Say) {
   const rig = rigs[name](say), [W, H] = size[name], { w: BW, h: BH } = body(name), ctx = canvas.getContext("2d")!;

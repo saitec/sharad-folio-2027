@@ -15,8 +15,9 @@ const go = (p, sel) => p.evaluate((q) => document.querySelector(q).scrollIntoVie
 
 const live = (p, m) => until(p, (q) => document.querySelector(q + " canvas").dataset.live !== undefined, `${m} never loaded`, `[data-machine="${m}"]`);
 const num = (p, m) => p.evaluate((m) => +document.querySelector(`[data-machine="${m}"]`).dataset.p, m);
-const swing = async (p, m, ms) => { const seen = []; for (let t = 0; t < ms; t += 50) { seen.push(await num(p, m)); await p.waitForTimeout(50); } return Math.max(...seen) - Math.min(...seen); };
-const JOBS = [["aistudio", "funnel"], ["tower", "tower"], ["vegah", "galton"], ["optiver", "delta"], ["goldman", "abacus"]];
+const swing = async (p, m, ms, was) => { const seen = was === undefined ? [] : [was]; // `was` is from before the press
+  for (let t = 0; t < ms; t += 50) { seen.push(await num(p, m)); await p.waitForTimeout(50); } return Math.max(...seen) - Math.min(...seen); };
+const JOBS = [["aistudio", "funnel"], ["tower", "tower"], ["vegah", "galton"], ["optiver", "delta"], ["goldman", "abacus"]], LOOSE = [...JOBS, ["about", "pit"]];
 const LETTERS = ["s", "h", "a", "r", "a", "d"];
 
 const checks = {
@@ -44,7 +45,7 @@ const checks = {
       const fly = getComputedStyle(document.querySelector(".ball")).visibility === "visible", held = [...document.querySelectorAll(".machine")].filter((m) => m.dataset.ball === "").map((m) => m.dataset.machine), stops = [...document.querySelectorAll(".stop[data-on]")].map((e) => e.closest("section").id);
       return { n: (fly ? 1 : 0) + held.length + stops.length, at: held[0] ?? stops[0] ?? "air" }; });
     await live(p, "letter-a"); await until(p, () => document.querySelector('[data-ball]')?.dataset.machine === "letter-a", "it never got into the name");
-    for (const [id, m] of [...JOBS, ["paper .big", "paper"], ["about .name", "about"], ["contact", "spring"], ["tower", "tower"]]) {
+    for (const [id, m] of [...JOBS, ["paper .big", "paper"], ["about", "pit"], ["contact", "spring"], ["tower", "tower"]]) {
       await p.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "center", behavior: "smooth" }), `#${id}`);
       let at; for (let t = 0; t < 7000; t += 100) { const w = await where(); ok(w.n <= 1, `${w.n} orange balls on the way to ${id}`); at = w.at; if (at === m && t > 1500) break; await p.waitForTimeout(100); }
       ok(at === m, `at ${id} it is in ${at}`);
@@ -61,10 +62,10 @@ const checks = {
   },
   async "the machines answer"(open) {
     const p = await open();
-    for (const [, m] of JOBS) {
+    for (const [, m] of LOOSE) {
       const sel = `[data-machine="${m}"]`; await go(p, sel); await live(p, m); await p.waitForTimeout(500);
-      if (m !== "tower") ok((await swing(p, m, 1300)) > 0.02, `${m} just sits there`);
-      await p.focus(sel); await p.keyboard.press("Enter"); ok((await swing(p, m, 1200)) > 0.3, `${m} did nothing when pressed`);
+      if (m !== "tower" && m !== "pit") ok((await swing(p, m, 1300)) > 0.02, `${m} just sits there`);
+      await p.focus(sel); const was = await num(p, m); await p.keyboard.press("Enter"); ok((await swing(p, m, 1200, was)) > 0.3, `${m} did nothing when pressed`);
     }
     await go(p, '[data-machine="spring"]'); await live(p, "spring"); await p.hover('[data-machine="spring"]'); await p.mouse.down(); await p.waitForTimeout(600); ok((await num(p, "spring")) < -6, "the spring did not go down"); await p.mouse.up();
     await until(p, () => scrollY < 60, "it did not take us to the top");
@@ -98,7 +99,7 @@ const checks = {
     for (const q of [...JOBS.map((j) => "#" + j[0]), "#paper", "#about", "#contact", "#top"]) { await go(p, q); await p.waitForTimeout(1300); }
     ok((await heard()).length === 0, "it made a sound by itself");
     for (const i of [5, 4, 3, 2, 1, 0]) await one(`letter ${LETTERS[i]}`, () => p.click(`.letters .machine >> nth=${i}`));
-    for (const [id, m] of JOBS) { await go(p, `#${id} .machine`); await p.waitForTimeout(1200); await one(m, () => p.click(`[data-machine="${m}"]`)); }
+    for (const [id, m] of LOOSE) { await go(p, `#${id} .machine`); await p.waitForTimeout(1200); await one(m, () => p.click(`[data-machine="${m}"]`)); }
     await go(p, ".scales"); await p.waitForTimeout(300); await one("a marble", () => p.click(".beam button >> nth=0"));
     await go(p, '[data-machine="spring"]'); await p.waitForTimeout(300); await one("the spring", () => p.click('[data-machine="spring"]'), 1500);
     await p.waitForTimeout(1500); await one("the light switch", () => p.click('[data-machine="toggle"]'), 1200);

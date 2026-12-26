@@ -8,13 +8,13 @@ const view = { laptop: { width: 1440, height: 900 }, phone: { width: 390, height
 const s = await serve(), b = await chromium.launch(), p = await b.newPage({ viewport: view, deviceScaleFactor: +(process.env.DPR ?? 1), hasTouch: size === "phone" || size === "small" });
 p.on("pageerror", (e) => console.log("ERROR", e.message));
 await p.addInitScript((t) => localStorage.setItem("theme", t), theme);
-await p.goto(s.url, { waitUntil: "load" }); mkdirSync("shots", { recursive: true });
+await p.goto(s.url, { waitUntil: "load" }); const dir = process.env.SHOTS ?? "shots"; mkdirSync(dir, { recursive: true });
 for (const q of only.length ? only : ["#top", "#aistudio", "#tower", "#vegah", "#optiver", "#goldman", "#paper", "#about", "#contact"]) {
   const box = await p.locator(q).first().evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.offsetHeight })), n = Math.max(1, Math.ceil((box.h - view.height * 0.12) / view.height));
   for (let i = 0; i < n; i++) {
     await p.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), n === 1 ? box.y : box.y + (i * (box.h - view.height)) / (n - 1));
     await p.waitForTimeout(+(process.env.WAIT ?? 2600));
-    await p.screenshot({ path: `shots/${size}-${theme}-${q.replace(/\W/g, "")}${n > 1 ? i : ""}.jpg`, quality: 88, type: "jpeg" });
+    await p.screenshot({ path: `${dir}/${size}-${theme}-${q.replace(/\W/g, "")}${n > 1 ? i : ""}.jpg`, quality: 88, type: "jpeg" });
   }
 }
 await b.close(); s.close();

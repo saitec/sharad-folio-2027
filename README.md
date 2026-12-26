@@ -2,7 +2,7 @@
 
 A personal site for Sharad Mirani, co-founder of AiStudio.
 
-Hundreds of balls, and one of them is orange. It starts in Sharad's name, and as you scroll it goes down the page with you, from one clear glass machine to the next. The white ones are noise. The orange one is the thing worth finding. That was the job on trading desks, and it's the job now.
+Hundreds of balls, and one of them is orange. It starts in Sharad's name, and as you scroll it goes down the page with you, from one see-through machine to the next. The white ones are noise. The orange one is the thing worth finding. That was the job on trading desks, and it's the job now.
 
 ![The top of the page: six glass letters that spell Sharad, full of white balls and one orange one](docs/top-light.jpg)
 

@@ -44,7 +44,7 @@ export const work: Work[] = [
     // aistudio.ae describes the trading years as a whole, so this does too
     id: "tower", machine: "tower", name: "Tower", role: "Quantitative trader, Tower Research Capital", when: "January 2024 to March 2025",
     text: ["Through the trading years, Sharad built machine learning for high-frequency trading and everything it runs on, from the backtest to going live. In that world, late is the same as wrong."],
-    how: "How fast are you? Press to load the ball. When it drops, press again.",
+    how: "Press to load the ball. When it drops, press again.",
   },
   {
     id: "vegah", machine: "galton", name: "Vegah", role: "Quantitative trader, Vegah Trading", when: "Amsterdam, February to December 2023",
@@ -65,7 +65,7 @@ export const work: Work[] = [
 
 /** What Tower says back. Most people react to something they see in about a quarter of a second. */
 export const reaction = {
-  idle: "0", unit: "ms", wait: "Wait for it", soon: "Too soon", missed: "Gone", go: "Now",
+  idle: "How fast are you?", unit: "ms", wait: "Wait for it", soon: "Too soon", missed: "Gone", go: "Now",
   verdict: (n: number) => (n < 190 ? "Did you guess?" : n < 240 ? "That's fast." : n < 290 ? "About the same as everyone." : "The ball nearly made it."),
 };
 

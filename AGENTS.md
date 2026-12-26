@@ -29,8 +29,8 @@ node tools/shots.mjs phone dark "#tower"
 ## Rules
 
 1. **Never invent anything about Sharad.** Every fact in `content/site.ts` has its source beside it. No quotes. No pronouns, because Sharad hasn't stated any.
-2. There is one orange ball. Never two, and nothing else on the page is orange until the last room.
-3. Machines are clear glass, and the room's colour shows through. No tinted glass, no gears, nothing empty. Each one does something true about the job it stands for.
+2. There is one orange ball. Never two, and nothing else on the page is orange until the last room, where the machine is too.
+3. Each machine is thick see-through plastic in its own room's colour, so its shadow is coloured too. Never grey, no gears, nothing empty. Each one does something true about the job it stands for.
 4. Balls are drawn top left first. Otherwise one ball's shadow turns the next one grey.
 5. Light is the default, whatever the computer prefers.
 6. Every file path in code goes through `asset()`, so the site works from a sub-folder.

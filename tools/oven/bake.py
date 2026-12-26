@@ -36,13 +36,18 @@ def frame(w, h, build, page, samples, shadow=True):
             if o.type in ('MESH', 'CURVE') and o.name != 'paper': o.visible_shadow = False
     return picture()
 _blank = {}
-def tidy(ink, a, margin, name, q, scale=SCALE):
+def tidy(ink, a, margin, name, q, scale=SCALE, seal=False):
+    if seal: # the bright seams in a wall let too much through, and show as cracks when there is a word behind
+        from scipy.ndimage import grey_closing, gaussian_filter as blur
+        s = max(3, int(9 * scale)); full = grey_closing(a, size=(s, s)); d = np.where(full - a > .06, full - a, 0); g = 5 * scale
+        ink = ink + (d / np.maximum(blur(a, g), 1e-3))[..., None] * np.dstack([blur(ink[..., c], g) for c in range(3)]); a = a + d
     y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; k = np.clip(np.minimum.reduce([x, y, a.shape[1] - 1 - x, a.shape[0] - 1 - y]) / (margin * scale * .7), 0, 1); k = k * k * (3 - 2 * k)
     a = a * k; ink = ink * k[..., None]; rgb = np.where(a[..., None] > 0, ink / np.maximum(a, 1e-4)[..., None], 0)
     Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255 + .5).astype('uint8'), 'RGBA').save(OUT / f'{name}.webp', quality=q, method=6, alpha_quality=90)
 
-def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=False, gain_glow=1.0, **info):
-    """w, h: the thing itself, in units of the page; margin: room round it for its shadow and its light"""
+def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=False, gain_glow=1.0, seal=False, dim=None, **info):
+    """w, h: the thing itself, in units of the page; margin: room round it for its shadow and its light
+    dim: (outline, colour, how dark), for a dark wall. The plastic is baked as usual, and its shadow from a second, darker bake"""
     name = f'{toy}-{layer}'
     if only and not any(name.startswith(o) for o in only): return
     if not only and layer in TOYS.get(toy, {}) and all((OUT / f'{name}{e}.webp').exists() for e in ([] if only_glow else ['']) + (['-glow'] if glow or only_glow else [])): return
@@ -50,9 +55,18 @@ def bake(toy, layer, w, h, build, margin=40, shadow=True, glow=False, only_glow=
     if not only_glow:
         if (W, H) not in _blank: _blank[W, H] = lin(frame(W, H, None, (.955, .95, .955), 12)).mean(2, keepdims=True)
         g = WHITE / _blank[W, H]
-        on_white = srgb(lin(frame(W, H, build, (.955, .95, .955), SAMPLES, shadow)) * g); on_black = srgb(lin(frame(W, H, build, (0, 0, 0), SAMPLES, shadow)) * g)
-        a = np.clip((1 - (on_white - on_black).min(2) - .022) / .978, 0, 1); ink = np.clip(on_white - (1 - a)[..., None], 0, None); a = np.clip(np.maximum(a, ink.max(2)), 0, 1); a[a < .008] = 0
-        tidy(ink, a, margin, name, 88)
+        def look():
+            on_white = srgb(lin(frame(W, H, build, (.955, .95, .955), SAMPLES, shadow)) * g); on_black = srgb(lin(frame(W, H, build, (0, 0, 0), SAMPLES, shadow)) * g)
+            a = np.clip((1 - (on_white - on_black).min(2) - .022) / .978, 0, 1); ink = np.clip(on_white - (1 - a)[..., None], 0, None); a = np.clip(np.maximum(a, ink.max(2)), 0, 1); a[a < .008] = 0
+            return ink, a
+        ink, a = look()
+        if dim:
+            from PIL import ImageDraw, ImageFilter
+            shop.DIM[dim[1]] = dim[2]; ink2, a2 = look(); del shop.DIM[dim[1]]; m = Image.new('L', (a.shape[1], a.shape[0])); d = ImageDraw.Draw(m)
+            for q in getattr(dim[0], 'geoms', [dim[0]]):
+                d.polygon([((x + W / 2) * SCALE, (H / 2 - y) * SCALE) for x, y in q.exterior.coords], fill=255)
+            m = np.asarray(m.filter(ImageFilter.GaussianBlur(.6 * SCALE))) / 255.; a = a * m + a2 * (1 - m); ink = ink * m[..., None] + ink2 * (1 - m[..., None])
+        tidy(ink, a, margin, name, 88, seal=seal)
     if glow or only_glow:
         shop.LIT[0] = True; shop.PAPER[0] = (.16, .16, .165); s2 = min(SCALE, 1.5); reset(W, H, SAMPLES + 16, s2); ground(); build(); shop.LIT[0] = False; sc = bpy.context.scene
         for o in list(sc.objects):

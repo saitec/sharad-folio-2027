@@ -19,7 +19,7 @@ function Words({ w }: { w: Job }) {
 const labels: Record<string, string> = { funnel: "Shake the funnel", galton: "Drop two dozen balls", delta: "Pluck the top row", abacus: "Muddle the clock" };
 const Room = ({ w }: { w: Job }) => (
   <section id={w.id} className="room job" data-room={w.id} data-at={w.id}>
-    <h2 className="name">{w.name}</h2>
+    <h2 className="name" data-name={w.name}>{w.name}</h2>
     <Machine name={w.machine} label={labels[w.machine]} />
     <Words w={w} />
   </section>
@@ -36,7 +36,7 @@ function Tower({ w }: { w: Job }) {
   };
   return (
     <section id={w.id} className="room job" data-room={w.id} data-at={w.id}>
-      <h2 className="name">{w.name}</h2>
+      <h2 className="name" data-name={w.name}>{w.name}</h2>
       <Machine name="tower" sound={busy ? "catch" : "load"} label="Test your reactions" onSay={say} />
       <p className="score" data-num={num}><output aria-live="polite">{n}{num && <small>{reaction.unit}</small>}</output><span>{note}</span></p>
       <Words w={w} />

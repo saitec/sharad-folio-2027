@@ -35,11 +35,11 @@ class Spring {
 /** How bright the threads in the glass are. Off by day, on at night, and they flare when you press. */
 class Lamp {
   flare = 0;
-  constructor(private night = 0.62, private fade = 1.5) {}
+  constructor(private night = 0.44, private fade = 1.5) {}
   step(dt: number) { this.flare *= exp(-dt * this.fade * 2); if (this.flare < 0.004) this.flare = 0; return this.flare > 0; }
   level(w: World) { return this.night * w.dark + this.flare * (0.22 + 0.4 * w.dark); }
 }
-const HOT = (w: World) => 0.3 * w.dark, PALE = (w: World) => 0.3 * w.dark;
+const HOT = (w: World) => 0.3 * w.dark, PALE = (w: World) => 0.06 * w.dark;
 const balls = (pen: Pen, w: World, list: Bit[], set = "ball") => { for (const b of list) { const s = b.born < 1 ? b.born : undefined; pen(set, b.hot ? "orange" : "white", b.x, b.y, { light: b.hot ? HOT(w) : PALE(w), sx: s, sy: s }); } };
 
 /** A letter of his name, half full. */
@@ -144,7 +144,7 @@ function galton(): Rig {
     step(dt, w) {
       lamp.step(dt); if (w.calm) return lamp.flare > 0;
       if (empty > 0) { empty -= dt; for (const d of lying) { d.t += dt; d.y -= (300 + d.t * 1500) * dt; } if (empty <= 0) { const hot = lying.some((d) => d.hot); lying = []; bins = bins.map(() => 0); if (hot) add(true); } }
-      else if ((wait -= dt) < 0) { wait = queue > 0 ? 0.05 : 0.3; if (queue > 0) queue--; if (lying.length + air.length < FULL) add(); }
+      else if ((wait -= dt) < 0) { wait = queue > 0 ? 0.1 : 0.3; if (queue > 0) queue--; if (lying.length + air.length < FULL) add(); }
       for (const d of air) {
         d.t += dt / (d.row < 0 ? 0.2 : d.row >= rows - 1 ? 0.36 : T);
         while (d.t >= 1) {
@@ -164,7 +164,7 @@ function galton(): Rig {
       const at = (d: Drop) => { const u = d.t, up = d.row < 0 ? 0 : d.bin !== undefined ? 10 : 9; return [d.x + (d.x1 - d.x) * (d.bin !== undefined ? min(1, u * 1.8) : u), d.y + (d.y1 - d.y) * u * u + up * 4 * u * (1 - u) * (1 - u)] as const; };
       const one = (d: Drop, x: number, y: number, a = 1) => pen("galton", d.hot ? "orange" : "white", x, y, { alpha: a, light: d.hot ? HOT(w) : PALE(w) });
       for (const d of [...lying].sort((a, b) => a.x - a.y - b.x + b.y)) { const a = empty > 0 ? clamp((d.y - base + 14) / 30) : 1; if (a > 0) one(d, d.x, d.y, a); }
-      for (const d of air) one(d, ...at(d));
+      for (const [d, x, y] of air.map((d) => [d, ...at(d)] as const).sort((a, b) => a[1] - a[2] - b[1] + b[2])) one(d, x, y);
     },
     p: () => made / 2 + (air[0]?.y ?? 0) / 90,
     spot() { const d = air.find((d) => d.hot); if (d) { const u = d.t; return [d.x + (d.x1 - d.x) * u, d.y + (d.y1 - d.y) * u, r]; } const l = lying.find((d) => d.hot); return l ? [l.x, max(base, l.y), r] : [0, 318, r]; },
@@ -173,11 +173,11 @@ function galton(): Rig {
   };
 }
 
-/** Optiver. Whatever the top row does, the bottom row does. */
+/** Optiver. Each pair is one steel rod with a ball at both ends, so whatever the top one does, the bottom one does. */
 function delta(): Rig {
   const { xs, mid, reach, r } = toys.delta.info, lamp = new Lamp(), b = xs.map(() => new Spring(0, 210, 17)), M = xs.length >> 1; let kick = 0;
   return {
-    uses: ["ball"], shows: true,
+    uses: ["big"], shows: true,
     step(dt, w) {
       lamp.step(dt); kick = max(0, kick - dt * 0.7);
       if (w.calm) { b.forEach((s, i) => s.set(reach * 0.55 * sin(i * 0.8 + 0.6))); return lamp.flare > 0; }
@@ -188,7 +188,7 @@ function delta(): Rig {
       }); return true;
     },
     press(w) { lamp.flare = 1; if (!w.calm) kick = 1; },
-    draw(pen, w) { pen("delta", "body", 0, 0, { light: lamp.level(w) }); b.forEach((s, i) => { const hot = w.has && i === M; pen("ball", hot ? "orange" : "white", xs[i], mid + s.x, { light: hot ? HOT(w) : PALE(w) }); pen("ball", "steel", xs[i], -mid + s.x); }); },
+    draw(pen, w) { pen("delta", "body", 0, 0, { light: lamp.level(w) }); const k = r / 60; b.forEach((s, i) => pen("delta", "link", xs[i], s.x)); pen("delta", "bar"); b.forEach((s, i) => { const hot = w.has && i === M; pen("big", hot ? "orange" : "white", xs[i], mid + s.x, { sx: k, sy: k, light: hot ? HOT(w) : PALE(w) }); pen("big", "steel", xs[i], -mid + s.x, { sx: k, sy: k }); }); },
     p: () => b[2].x / 20,
     spot: () => [xs[M], mid + b[M].x, r],
   };
@@ -220,7 +220,7 @@ function spring(say: Say): Rig {
   return {
     uses: [],
     step(dt, w) {
-      lamp.step(dt); if (w.held && !off) { pulled = min(1, pulled + dt * 3.2); head.to = rest - 96 * pulled; } else { head.to = rest; }
+      lamp.step(dt); if (w.held && !off) { pulled = min(1, pulled + dt * 3.2); head.to = rest - 78 * pulled; } else { head.to = rest; }
       if (w.calm) { head.set(rest); y = rest + 8 + r; return lamp.flare > 0; }
       const a = head.step(dt), seat = head.x + 8 + r;
       if (off) { v -= 500 * dt; y += v * dt; if (y > 900) { off = false; y = seat; v = 0; } } else if (y > seat + 0.5) { v -= 2600 * dt; y += v * dt; if (y < seat) { y = seat; v = v < -120 ? -v * 0.35 : 0; } } else y = seat;
@@ -228,10 +228,34 @@ function spring(say: Say): Rig {
     },
     press() { pulled = 0; },
     release(w, launch) { if (off) return; if (w.calm) { say("up"); return; } off = true; v = 1500 + pulled * 1500; lamp.flare = 1; if (w.has) launch(); say("up"); },
-    draw(pen, w) { pen("spring", "body", 0, 0, { light: lamp.level(w) }); const L = head.x - 6 - foot; pen("spring", "coil", 0, foot + L / 2, { sy: max(0.2, L / 100) }); pen("spring", "head", 0, head.x); if (w.has && y < 210) pen("spring", "ball", 0, y, { light: HOT(w) }); },
+    draw(pen, w) { pen("spring", "body", 0, 0, { light: lamp.level(w) }); const L = head.x - 6 - foot; pen("spring", "coil", 0, foot + L / 2, { sy: max(0.2, L / 100) }); pen("spring", "head", 0, head.x); if (w.has && y < 210) pen("spring", "ball", 0, y, { light: HOT(w) }); pen("spring", "front"); },
     p: () => head.x / 12,
     spot: () => [0, y, r],
     take() { y = max(y, rest + 60); v = -100; off = false; },
+  };
+}
+
+/** Meet Sharad. A tank of the same balls, to stand in. */
+function pit(): Rig {
+  const { room, r } = toys.pit.info as unknown as { room: number[][][]; r: number }, t = new Tub(room, r), lamp = new Lamp(), k = r / 60; let boost = 0;
+  t.fill(44); for (const b of t.bits) { b.vx = (random() - 0.5) * 1800; b.vy = random() * 1500; } for (let i = 0; i < 90; i++) t.step(0.016, 1500, (b, q) => { if (i < 45) b.vx += (random() - 0.4) * 9000 * q * 4; }, 0.35, 2);
+  return {
+    uses: ["big"],
+    step(dt, w) {
+      lamp.step(dt); if (w.calm) return lamp.flare > 0;
+      const j = clamp(w.jolt, -26, 26), mv = clamp(hypot(w.dx, w.dy) / 14); boost = max(0, boost - dt);
+      const life = t.step(dt, 1500, (b, q) => {
+        b.vy += j * 150 * q;
+        if (w.over && mv > 0.02) { const dx = b.x - w.mx, dy = b.y - w.my, d = hypot(dx, dy) || 1; if (d < 110) { const f = (1 - d / 110) * mv; b.vx += ((dx / d) * 6000 + w.dx * 160) * f * q; b.vy += ((dy / d) * 6000 + w.dy * 160) * f * q; } }
+      });
+      return life > 9 || lamp.flare > 0 || boost > 0;
+    },
+    press(w) { lamp.flare = 1; if (w.calm) return; boost = 1; for (const b of t.bits) { b.vy += 420 + random() * 560; b.vx += (random() - 0.5) * 900; } },
+    draw(pen, w) { pen("pit", "body", 0, 0, { light: lamp.level(w) }); for (const b of t.sorted()) pen("big", b.hot ? "orange" : "white", b.x, b.y, { sx: k * b.born, sy: k * b.born, light: b.hot ? HOT(w) : PALE(w) }); },
+    p: () => t.bits.reduce((n, b) => n + b.x * 0.3 + b.y, 0) / t.bits.length / 6,
+    spot() { const b = t.bits.find((b) => b.hot); return b ? [b.x, b.y, r] : [-120, 46, r]; },
+    take(x, y) { if (Number.isNaN(x)) { t.bits[t.bits.length >> 1].hot = true; return; } t.bits.push({ x, y, vx: 0, vy: -200, hot: true, born: 1 }); boost = 0.5; },
+    drop() { const i = t.bits.findIndex((b) => b.hot); if (i >= 0) t.bits.splice(i, 1); },
   };
 }
 
@@ -249,6 +273,6 @@ function toggle(): Rig {
 
 export const rigs: Record<MachineName, (say: Say) => Rig> = {
   "letter-s": letter("letter-s"), "letter-h": letter("letter-h"), "letter-a": letter("letter-a"), "letter-r": letter("letter-r"), "letter-d": letter("letter-d"),
-  funnel, tower, galton, delta, abacus, spring, toggle,
+  funnel, tower, galton, delta, abacus, spring, toggle, pit,
 };
 

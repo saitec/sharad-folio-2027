@@ -7,6 +7,8 @@ from shapely.geometry import Polygon, Point, box
 from shapely.ops import unary_union
 
 U = 0.01
+DIM = {}  # on a dark wall the shadow has to be darker still, or it lights the wall up
+SHADE = {}  # how much of the other colours gets through into the shadow; less is a deeper shadow
 AMBIENT = 0.15
 COL = {  # what is left of the light after a thick wall of it (linear)
     # read off the walls of the six cursors
@@ -82,7 +84,7 @@ def plastic(col, depth=0.34, rough=0.03, bump=True):
     glass.inputs['Transmission Weight'].default_value = 1
     glass.inputs['Roughness'].default_value = rough; glass.inputs['IOR'].default_value = 1.5
     # shadows: light goes through, coloured, and more strongly the steeper the wall
-    tr = n.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (*[0.74 + 0.25 * (v / peak) ** .6 for v in c], 1)
+    tr = n.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (*[DIM.get(col, 1) * (SHADE.get(col, .74) + (.99 - SHADE.get(col, .74)) * (v / peak) ** .6) for v in c], 1)
     lp = n.new('ShaderNodeLightPath'); mx = n.new('ShaderNodeMixShader')
     side = n.new('ShaderNodeMath'); side.operation = 'MAXIMUM'; L.new(lp.outputs['Is Shadow Ray'], side.inputs[0]); L.new(lp.outputs['Is Diffuse Ray'], side.inputs[1]); L.new(side.outputs[0], mx.inputs[0]); L.new(glass.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs['Surface'])
     ab = n.new('ShaderNodeVolumeAbsorption'); sig = [-math.log(max(v, 0.001)) / (depth * .8) for v in c]; s = max(sig)

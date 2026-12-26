@@ -45,6 +45,7 @@ export function Paper() {
         <p className="ask" id="ask">{paper.ask}</p>
         <div className="scales" role="group" aria-labelledby="ask">
           <img className="post" src={asset("/toys/scales-post.webp")} alt="" style={{ width: pc(P.w), top: "50%", translate: `-50% calc(-50% + ${(-post / W) * 100}cqw)` }} />
+          <img className="post glow" src={asset("/toys/scales-post-glow.webp")} alt="" style={{ width: pc(P.w), top: "50%", translate: `-50% calc(-50% + ${(-post / W) * 100}cqw)` }} />
           <div className="beam" style={{ rotate: `${lean * 7}deg` }}>
             <img src={asset("/toys/scales-beam.webp")} alt="" style={{ width: pc(B.w) }} /><img className="glow" src={asset("/toys/scales-beam-glow.webp")} alt="" style={{ width: pc(B.w) }} />
             {([0, 1] as const).map((s) => (
@@ -57,8 +58,8 @@ export function Paper() {
           </div>
         </div>
         <div className="rail" role="img" aria-label={known ? `Your order: ${order.map((i) => MARBLES[i][0]).join(", ")}` : "A rail, with the marbles in order so far"}>
-          <img src={asset("/toys/rail-body.webp")} alt="" style={{ width: pc(R.w, 860) }} />
-          {MARBLES.map((m, i) => <Marble key={m[0]} i={i} style={{ left: `${((order.indexOf(i) + 0.5) / N) * 92 + 4}%`, opacity: seen.has(i) ? 1 : 0, scale: seen.has(i) ? 1 : 0.4 }} />)}
+          <img src={asset("/toys/rail-body.webp")} alt="" style={{ width: pc(R.w, 860) }} /><img className="glow" src={asset("/toys/rail-body-glow.webp")} alt="" style={{ width: pc(R.w, 860) }} />
+          {MARBLES.map((m, i) => <Marble key={m[0]} i={i} style={{ left: `${((order.indexOf(i) + 0.5) / N) * 92 + 4}%`, scale: seen.has(i) ? 1 : 0.8 }} />)}
         </div>
         <p className="verdict" aria-live="polite">{known ? <><strong>{paper.done(top[0])}</strong> {paper.after} <button type="button" className="go" onClick={again}>{paper.again}</button></> : paper.more(NEED - picks.length)}</p>
         <p className="how">{paper.how}</p>
