@@ -6,7 +6,7 @@ import type { MachineName } from "@/lib/machines";
  */
 
 export const site = {
-  url: "https://saitec.github.io/sharad-folio",
+  url: "https://saitec.github.io/sharad-folio-2027",
   title: "Sharad Mirani",
   description: "Sharad Mirani is the co-founder of AiStudio, for AI and engineering. Before that came trading, at Tower Research Capital, Vegah Trading and Optiver.",
 };

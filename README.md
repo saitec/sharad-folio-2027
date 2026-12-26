@@ -2,7 +2,7 @@
 
 A personal site for Sharad Mirani, co-founder of AiStudio.
 
-**Hosted version: [saitec.github.io/sharad-folio](https://saitec.github.io/sharad-folio/)**
+**Hosted version: [saitec.github.io/sharad-folio-2027](https://saitec.github.io/sharad-folio-2027/)**
 
 Hundreds of balls, and one of them is orange. It starts in Sharad's name, and as you scroll it goes down the page with you, from one see-through machine to the next. The white ones are noise. The orange one is the thing worth finding. That was the job on trading desks, and it's the job now.
 
