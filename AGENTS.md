@@ -23,7 +23,7 @@ node tools/shots.mjs phone dark "#tower"
 - The paper's method: `lib/rank.ts`. The game round it: `components/Paper.tsx`.
 - Sounds: `lib/sounds.ts` has ours, the rest are Tonette's. A machine plays the sound with its own name.
 - Pictures: `public/toys/`, with sizes in `lib/toys.json`. The oven writes both, so never edit them by hand. Designs are in `tools/oven/toys.py`. `python bake.py --draft <name>` is a quick look, `python bake.py <name>` is the real thing, then `python stills.py`. It needs Python with `bpy`.
-- Going live: `.github/workflows/deploy.yml`, `tools/deploy.sh`, `tools/verify-live.mjs`. Don't edit `gh-pages` by hand.
+- Going live: `.github/workflows/deploy.yml`, `tools/verify-live.mjs`. Pages must have GitHub Actions as its source.
 - After a visible change, `node tools/pictures.mjs` retakes the pictures in `docs/` and the share picture.
 
 ## Rules

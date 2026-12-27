@@ -49,7 +49,7 @@ They're all in [`content/site.ts`](content/site.ts), each next to a note that sa
 
 ## Put it live
 
-The repo carries its own publishing steps. Push to `main` on GitHub, and it builds, runs the checks, puts the result on the `gh-pages` branch, and compares every live file with what was built. Turn on Pages for that branch once, in the repo's settings. For your own domain, put its name in `public/CNAME`.
+The repo carries its own publishing steps. Push to `main` on GitHub, and it builds, runs the checks, hands the result to GitHub Pages, and compares every live file with what was built. In the repo's settings, under Pages, the source must be GitHub Actions. That's already done here. For your own domain, put its name in `public/CNAME`.
 
 ## Things to know
 
